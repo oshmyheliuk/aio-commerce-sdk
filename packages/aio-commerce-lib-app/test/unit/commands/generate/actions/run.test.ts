@@ -10,7 +10,8 @@
  * governing permissions and limitations under the License.
  */
 
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { parseDocument } from "yaml";
 
 import {
   CUSTOM_IMPORTS_PLACEHOLDER,
@@ -20,18 +21,93 @@ import {
 import {
   applyCustomScripts,
   generateCustomScriptsTemplate,
+  run,
 } from "#commands/generate/actions/main";
 import { templates } from "#test/fixtures/commands";
 import {
+  configWithAdminUiSdk,
   configWithCustomInstallationSteps,
   minimalValidConfig,
 } from "#test/fixtures/config";
 
 import type { CommerceAppConfigOutputModel } from "#config/schema/app";
 
-vi.mock("@aio-commerce-sdk/scripting-utils/project", () => ({
-  getProjectRootDirectory: () => "/fake/project/root",
+const LEADING_RELATIVE_PATH_REGEX = /^\.?\//;
+
+const mockedModules = vi.hoisted(() => ({
+  getProjectRootDirectory: vi.fn(),
+  makeOutputDirFor: vi.fn(),
+  readFile: vi.fn(),
+  readYamlFile: vi.fn(),
+  writeFile: vi.fn(),
 }));
+
+vi.mock("node:fs/promises", async () => {
+  const actual = await vi.importActual<typeof import("node:fs/promises")>(
+    "node:fs/promises",
+  );
+
+  return {
+    ...actual,
+    readFile: mockedModules.readFile,
+    writeFile: mockedModules.writeFile,
+  };
+});
+
+vi.mock("@aio-commerce-sdk/scripting-utils/project", async () => {
+  const actual = await vi.importActual<
+    typeof import("@aio-commerce-sdk/scripting-utils/project")
+  >("@aio-commerce-sdk/scripting-utils/project");
+
+  return {
+    ...actual,
+    getProjectRootDirectory: mockedModules.getProjectRootDirectory,
+    makeOutputDirFor: mockedModules.makeOutputDirFor,
+  };
+});
+
+vi.mock("@aio-commerce-sdk/scripting-utils/yaml/index", async () => {
+  const actual = await vi.importActual<
+    typeof import("@aio-commerce-sdk/scripting-utils/yaml/index")
+  >("@aio-commerce-sdk/scripting-utils/yaml/index");
+
+  return {
+    ...actual,
+    readYamlFile: mockedModules.readYamlFile,
+  };
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+
+  mockedModules.getProjectRootDirectory.mockResolvedValue("/fake/project/root");
+  mockedModules.makeOutputDirFor.mockImplementation(async (fileOrFolder) => {
+    const normalized = String(fileOrFolder).replace(
+      LEADING_RELATIVE_PATH_REGEX,
+      "",
+    );
+    return `/fake/project/root/${normalized}`;
+  });
+  mockedModules.readYamlFile.mockResolvedValue(parseDocument("{}"));
+  mockedModules.writeFile.mockResolvedValue(undefined);
+  mockedModules.readFile.mockImplementation(async (path) => {
+    const filePath = String(path);
+
+    if (filePath.endsWith("app-config.js.template")) {
+      return "// app-config template";
+    }
+
+    if (filePath.endsWith("installation.js.template")) {
+      return templates.installation;
+    }
+
+    if (filePath.endsWith("custom-scripts.js.template")) {
+      return templates.customScripts;
+    }
+
+    return `// template for ${filePath}`;
+  });
+});
 
 describe("applyCustomScripts", () => {
   describe("when no custom installation steps are configured", () => {
@@ -153,5 +229,51 @@ describe("generateCustomScriptsTemplate", () => {
 
       expect(result).toBeNull();
     });
+  });
+});
+
+describe("run", () => {
+  test("generates backend-ui registration output when adminUiSdk is configured", async () => {
+    await run(configWithAdminUiSdk);
+
+    expect(
+      mockedModules.writeFile.mock.calls.some(([target]) =>
+        String(target).endsWith(
+          "src/commerce-backend-ui-1/ext.config.yaml",
+        ),
+      ),
+    ).toBe(true);
+
+    const registrationWrite = mockedModules.writeFile.mock.calls.find(
+      ([target]) =>
+        String(target).endsWith(
+          "src/commerce-backend-ui-1/.generated/actions/admin-ui-sdk/registration.js",
+        ),
+    );
+
+    expect(registrationWrite).toBeDefined();
+    expect(registrationWrite?.[1]).toContain(
+      'import { registrationRuntimeAction } from "@adobe/aio-commerce-lib-app/actions/registration";',
+    );
+    expect(registrationWrite?.[1]).toContain('"menuItems"');
+    expect(registrationWrite?.[1]).toContain('"bannerNotification"');
+    expect(registrationWrite?.[1]).toContain(
+      '"applyFeeOnLastCreditMemo": true',
+    );
+  });
+
+  test("skips backend-ui registration generation when adminUiSdk is absent", async () => {
+    await run(minimalValidConfig);
+
+    expect(
+      mockedModules.writeFile.mock.calls.some(([target]) =>
+        String(target).endsWith("src/commerce-extensibility-1/ext.config.yaml"),
+      ),
+    ).toBe(true);
+    expect(
+      mockedModules.writeFile.mock.calls.some(([target]) =>
+        String(target).includes("/admin-ui-sdk/registration.js"),
+      ),
+    ).toBe(false);
   });
 });

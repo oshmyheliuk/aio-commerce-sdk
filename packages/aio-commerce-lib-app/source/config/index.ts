@@ -28,6 +28,9 @@ export {
   validateCommerceAppConfigDomain,
 } from "./lib/validate";
 export {
+  hasAdminUiSdk,
+} from "./schema/admin-ui-sdk";
+export {
   hasBusinessConfig,
   hasBusinessConfigSchema,
 } from "./schema/business-configuration";
@@ -49,6 +52,10 @@ export { hasMetadata } from "./schema/metadata";
 export { hasWebhooks } from "./schema/webhooks";
 
 export type { CommerceAppConfig } from "./schema/app";
+export type {
+  AdminUiSdkConfiguration,
+  AdminUiSdkRegistration,
+} from "./schema/admin-ui-sdk";
 export type {
   AppConfigWithBusinessConfig,
   AppConfigWithBusinessConfigSchema,

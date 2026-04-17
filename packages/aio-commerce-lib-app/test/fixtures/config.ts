@@ -95,6 +95,163 @@ const installationPart = {
   ],
 } satisfies CommerceAppConfigOutputModel["installation"];
 
+const adminUiSdkPart = {
+  registration: {
+    menuItems: [
+      {
+        id: "test-menu-item",
+        title: "Test Menu Item",
+        parent: "test-parent",
+        sortOrder: 1,
+        sandbox: "allow-modals",
+        isSection: false,
+      },
+    ],
+    order: {
+      massActions: [
+        {
+          actionId: "test-order-mass-action",
+          label: "Order Mass Action",
+          title: "Order Action Title",
+          confirm: {
+            title: "Confirm Order Action",
+            message: "Continue with the order action?",
+          },
+          path: "#/order-mass-action",
+          selectionLimit: 10,
+          displayIframe: true,
+          timeout: 15,
+          sandbox: "allow-modals",
+        },
+      ],
+      gridColumns: {
+        data: { meshId: "orders-mesh" },
+        properties: [
+          {
+            label: "External Status",
+            columnId: "external_status",
+            type: "string",
+            align: "left",
+          },
+        ],
+      },
+      viewButtons: [
+        {
+          buttonId: "test-order-view-button",
+          label: "Capture Payment",
+          confirm: { message: "Capture payment now?" },
+          path: "#/capture-payment",
+          level: 0,
+          sortOrder: 80,
+          displayIframe: true,
+          timeout: 20,
+          sandbox: "allow-popups",
+        },
+      ],
+      customFees: [
+        {
+          id: "test-custom-fee",
+          label: "Handling Fee",
+          value: 1.25,
+          orderMinimumAmount: 0,
+          applyFeeOnLastInvoice: false,
+          applyFeeOnLastCreditMemo: true,
+        },
+      ],
+    },
+    product: {
+      massActions: [
+        {
+          actionId: "test-product-mass-action",
+          label: "Product Mass Action",
+          title: "Product Action Title",
+          confirm: {
+            title: "Confirm Product Action",
+            message: "Continue with the product action?",
+          },
+          path: "#/product-mass-action",
+          selectionLimit: 25,
+          displayIframe: true,
+          timeout: 10,
+          sandbox: "allow-modals",
+        },
+      ],
+      gridColumns: {
+        data: { meshId: "products-mesh" },
+        properties: [
+          {
+            label: "External SKU",
+            columnId: "external_sku",
+            type: "string",
+            align: "center",
+          },
+        ],
+      },
+    },
+    customer: {
+      massActions: [
+        {
+          actionId: "test-customer-mass-action",
+          label: "Customer Mass Action",
+          title: "Customer Action Title",
+          confirm: {
+            title: "Confirm Customer Action",
+            message: "Continue with the customer action?",
+          },
+          path: "#/customer-mass-action",
+          selectionLimit: 5,
+          displayIframe: false,
+          timeout: 5,
+          sandbox: "allow-modals",
+        },
+      ],
+      gridColumns: {
+        data: { meshId: "customers-mesh" },
+        properties: [
+          {
+            label: "Loyalty Tier",
+            columnId: "loyalty_tier",
+            type: "string",
+            align: "right",
+          },
+        ],
+      },
+    },
+    bannerNotification: {
+      massActions: {
+        order: [
+          {
+            actionId: "test-order-mass-action",
+            successMessage: "Order action complete",
+            errorMessage: "Order action failed",
+          },
+        ],
+        product: [
+          {
+            actionId: "test-product-mass-action",
+            successMessage: "Product action complete",
+            errorMessage: "Product action failed",
+          },
+        ],
+        customer: [
+          {
+            actionId: "test-customer-mass-action",
+            successMessage: "Customer action complete",
+            errorMessage: "Customer action failed",
+          },
+        ],
+      },
+      orderViewButtons: [
+        {
+          buttonId: "test-order-view-button",
+          successMessage: "Button action complete",
+          errorMessage: "Button action failed",
+        },
+      ],
+    },
+  },
+} satisfies CommerceAppConfigOutputModel["adminUiSdk"];
+
 /** Minimal valid config with only required metadata fields. */
 export const minimalValidConfig = {
   metadata: mockMetadata,
@@ -121,11 +278,7 @@ export const configWithExternalEventing = {
 /** Config fixture with Admin UI SDK configured. */
 export const configWithAdminUiSdk = {
   metadata: { ...mockMetadata, id: "test-app-admin-ui-sdk" },
-  adminUiSdk: {
-    registration: {
-      menuItems: [{ id: "test-menu-item", title: "Test Menu Item" }],
-    },
-  },
+  adminUiSdk: adminUiSdkPart,
 } satisfies CommerceAppConfigOutputModel;
 
 /** Config fixture with webhooks configured. */
@@ -186,7 +339,7 @@ export const fullConfig = {
     ...commerceEventingPart,
     ...externalEventingPart,
   },
-
+  adminUiSdk: adminUiSdkPart,
   webhooks: webhooksPart,
   installation: installationPart,
 } satisfies CommerceAppConfigOutputModel;

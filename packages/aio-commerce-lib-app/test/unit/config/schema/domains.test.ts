@@ -16,6 +16,7 @@ import { getConfigDomains, hasConfigDomain } from "#config/schema/domains";
 import {
   configWithBusinessConfig,
   configWithCommerceEventing,
+  configWithAdminUiSdk,
   configWithCustomInstallationSteps,
   configWithEventingAndWebhooks,
   configWithExternalEventing,
@@ -70,6 +71,13 @@ describe.concurrent("domains schema helpers", () => {
       expect(domains.has("webhooks")).toBe(true);
     });
 
+    test("should include adminUiSdk domain when admin UI SDK is present", () => {
+      const domains = getConfigDomains(configWithAdminUiSdk);
+
+      expect(domains.has("metadata")).toBe(true);
+      expect(domains.has("adminUiSdk")).toBe(true);
+    });
+
     test("should include installation and customInstallationSteps domains when custom installation is present", () => {
       const domains = getConfigDomains(configWithCustomInstallationSteps);
 
@@ -120,6 +128,7 @@ describe.concurrent("domains schema helpers", () => {
       { config: configWithBusinessConfig, domain: "businessConfig.schema" },
       { config: configWithCommerceEventing, domain: "eventing" },
       { config: configWithWebhooks, domain: "webhooks" },
+      { config: configWithAdminUiSdk, domain: "adminUiSdk" },
       { config: configWithCommerceEventing, domain: "eventing" },
       { config: configWithCommerceEventing, domain: "eventing.commerce" },
       { config: configWithExternalEventing, domain: "eventing" },
@@ -163,6 +172,7 @@ describe.concurrent("domains schema helpers", () => {
       { config: fullConfig, domain: "eventing" },
       { config: fullConfig, domain: "eventing.commerce" },
       { config: fullConfig, domain: "eventing.external" },
+      { config: fullConfig, domain: "adminUiSdk" },
       { config: fullConfig, domain: "webhooks" },
       { config: fullConfig, domain: "installation" },
       { config: fullConfig, domain: "installation.customInstallationSteps" },
